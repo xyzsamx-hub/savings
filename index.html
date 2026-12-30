@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savings Envelope Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@500;600&family=Playfair+Display:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-glow: #2a0a12;
+      --bg-base: #140408;
+      --card-bg: rgba(44, 12, 20, 0.72);
+      --card-border: rgba(246, 236, 232, 0.11);
+      --env-body: #521422;
+      --env-body-dark: #3b0d17;
+      --env-flap: #651a2b;
+      --env-edge: rgba(230, 194, 122, 0.28);
+      --text-primary: #f6ece8;
+      --text-secondary: #c8a8b0;
+      --accent-gold: #e6c27a;
+      --track-bg: rgba(18, 3, 6, 0.65);
+      --btn-bg: rgba(82, 20, 32, 0.88);
+      --btn-hover: #6e1c2b;
+      --btn-border: rgba(246, 236, 232, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 40%, var(--bg-glow) 0%, var(--bg-base) 82%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .widget-card {
+      width: 100%;
+      max-width: 390px;
+      margin: 1rem;
+      padding: clamp(1.4rem, 5vw, 2rem) clamp(1.25rem, 5vw, 1.85rem);
+      border-radius: 22px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(1rem, 3.5vw, 1.35rem);
+    }
+
+    /* Stylized Envelope Container */
+    .envelope-wrap {
+      width: 100%;
+      max-width: 260px;
+      position: relative;
+      filter: drop-shadow(0 8px 18px rgba(8, 1, 3, 0.25));
+    }
+
+    /* Stylized Envelope Container */
+    .envelope-wrap {
+      width: 100%;
+      max-width: 260px;
+      position: relative;
+      filter: drop-shadow(0 14px 24px rgba(8, 1, 3, 0.55));
+    }
+
+    .envelope-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .envelope-label {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      fill: var(--text-primary);
+    }
+
+    .envelope-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      fill: var(--accent-gold);
+      opacity: 0.9;
+    }
+
+    /* Interactive Controls Row */
+    .counter-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.85rem, 4vw, 1.5rem);
+    }
+
+    .step-btn {
+      width: clamp(44px, 12vw, 52px);
+      height: clamp(44px, 12vw, 52px);
+      border-radius: 9999px;
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--text-primary);
+      font-size: clamp(1.35rem, 4vw, 1.65rem);
+      font-weight: 400;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(10, 2, 4, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background: var(--btn-hover);
+      border-color: rgba(230, 194, 122, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .amount-block {
+      min-width: 120px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.12rem;
+    }
+
+    .amount-value {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(2rem, 8.5vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      transition: transform 0.16s ease, color 0.2s ease;
+    }
+
+    .amount-value.pop {
+      transform: scale(1.08);
+      color: var(--accent-gold);
+    }
+
+    .amount-value.dip {
+      transform: scale(0.94);
+    }
+
+    .step-hint {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      opacity: 0.8;
+    }
+
+    /* Progress Bar Section */
+    .progress-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--track-bg);
+      border: 1px solid rgba(246, 236, 232, 0.08);
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #8f3548 0%, var(--accent-gold) 100%);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .progress-fill.complete {
+      background: linear-gradient(90deg, #d1a354 0%, #f5d89a 100%);
+      box-shadow: 0 0 12px rgba(230, 194, 122, 0.45);
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(0.74rem, 2.2vw, 0.82rem);
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .progress-percent {
+      font-weight: 600;
+      color: var(--accent-gold);
+    }
+
+    .progress-meta.celebrate {
+      color: var(--accent-gold);
+      font-weight: 500;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      opacity: 0.38;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+      transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      opacity: 1;
+      color: var(--text-primary);
+      background: rgba(246, 236, 232, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <main class="widget-card" aria-label="Savings Envelope Tracker">
+    <!-- Minimalist Burgundy Envelope SVG -->
+    <div class="envelope-wrap">
+      <svg
+        class="envelope-svg"
+        viewBox="0 0 260 160"
+        role="img"
+        aria-label="Savings envelope illustration"
+      >
+        <defs>
+          <linearGradient id="env-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#5c1726" />
+            <stop offset="100%" stop-color="#3b0d17" />
+          </linearGradient>
+          <linearGradient id="flap-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#6e1d2f" />
+            <stop offset="100%" stop-color="#4e1320" />
+          </linearGradient>
+          <linearGradient id="seal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f2d390" />
+            <stop offset="100%" stop-color="#b98a3f" />
+          </linearGradient>
+        </defs>
+
+        <!-- Envelope Body -->
+        <rect
+          x="6"
+          y="10"
+          width="248"
+          height="140"
+          rx="14"
+          fill="url(#env-grad)"
+          stroke="rgba(230, 194, 122, 0.28)"
+          stroke-width="1.2"
+        />
+
+        <!-- Subtle Side/Bottom Fold Lines -->
+        <path
+          d="M10 146 L108 78 M250 146 L152 78"
+          stroke="rgba(246, 236, 232, 0.06)"
+          stroke-width="1.2"
+          fill="none"
+        />
+
+        <!-- Top Triangular Flap -->
+        <path
+          d="M10 18 L130 88 L250 18 Z"
+          fill="url(#flap-grad)"
+          stroke="rgba(230, 194, 122, 0.22)"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+
+        <!-- Gold Wax Seal Accent -->
+        <circle
+          cx="130"
+          cy="86"
+          r="11"
+          fill="url(#seal-grad)"
+          stroke="rgba(255, 244, 214, 0.35)"
+          stroke-width="1"
+        />
+        <circle cx="130" cy="86" r="7" fill="none" stroke="rgba(42, 10, 18, 0.35)" stroke-width="0.9" />
+
+        <!-- Envelope Label -->
+        <text x="130" y="122" text-anchor="middle" class="envelope-label">SAVINGS</text>
+        <text x="130" y="137" text-anchor="middle" class="envelope-sub">GOAL · €500.00</text>
+      </svg>
+    </div>
+
+    <!-- +/- Controls (50 cent intervals) -->
+    <div class="counter-row">
+      <button
+        class="step-btn"
+        id="decrement-btn"
+        type="button"
+        aria-label="Subtract 50 cents"
+        title="Subtract €0.50"
+      >
+        −
+      </button>
+
+      <div class="amount-block">
+        <div class="amount-value" id="amount-display" aria-live="polite">€0.00</div>
+        <div class="step-hint">± €0.50 step</div>
+      </div>
+
+      <button
+        class="step-btn"
+        id="increment-btn"
+        type="button"
+        aria-label="Add 50 cents"
+        title="Add €0.50"
+      >
+        +
+      </button>
+    </div>
+
+    <!-- Progress Bar & Percentage -->
+    <div class="progress-section" aria-label="Savings goal progress">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-meta" id="progress-meta">
+        <span id="goal-text">€0.00 / €500.00</span>
+        <span class="progress-percent" id="percent-text">0%</span>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="reset-btn" type="button" title="Reset savings to €0.00">
+      Reset
+    </button>
+  </main>
+
+  <script>
+    (function () {
+      // Track amounts in integer cents to avoid floating-point rounding drift
+      const GOAL_CENTS = 50000; // €500.00
+      const STEP_CENTS = 50; // €0.50
+      const STORAGE_KEY = 'savings_envelope_500_cents';
+
+      const amountDisplay = document.getElementById('amount-display');
+      const decrementBtn = document.getElementById('decrement-btn');
+      const incrementBtn = document.getElementById('increment-btn');
+      const progressFill = document.getElementById('progress-fill');
+      const progressMeta = document.getElementById('progress-meta');
+      const goalText = document.getElementById('goal-text');
+      const percentText = document.getElementById('percent-text');
+      const resetBtn = document.getElementById('reset-btn');
+
+      let savedCents = 0;
+
+      // Safely load saved progress inside Notion iframes
+      try {
+        const stored = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        if (!Number.isNaN(stored) && stored >= 0) {
+          savedCents = stored;
+        }
+      } catch (err) {
+        // Ignore storage errors if blocked
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(savedCents));
+        } catch (err) {
+          // Ignore storage errors if blocked
+        }
+      }
+
+      function formatEuro(cents) {
+        return `€${(cents / 100).toFixed(2)}`;
+      }
+
+      function animateAmount(direction) {
+        amountDisplay.classList.remove('pop', 'dip');
+        void amountDisplay.offsetWidth;
+        amountDisplay.classList.add(direction === 'up' ? 'pop' : 'dip');
+        setTimeout(() => {
+          amountDisplay.classList.remove('pop', 'dip');
+        }, 160);
+      }
+
+      function render(direction = null) {
+        const formatted = formatEuro(savedCents);
+        amountDisplay.textContent = formatted;
+        decrementBtn.disabled = savedCents <= 0;
+
+        const rawPercent = (savedCents / GOAL_CENTS) * 100;
+        const clampedBar = Math.min(100, rawPercent);
+        const displayPercent = Number.isInteger(rawPercent)
+          ? `${rawPercent}%`
+          : `${rawPercent.toFixed(1)}%`;
+
+        progressFill.style.width = `${clampedBar}%`;
+        percentText.textContent = displayPercent;
+
+        if (savedCents >= GOAL_CENTS) {
+          progressFill.classList.add('complete');
+          progressMeta.classList.add('celebrate');
+          goalText.textContent = `${formatted} / €500.00 · Goal reached!`;
+        } else {
+          progressFill.classList.remove('complete');
+          progressMeta.classList.remove('celebrate');
+          goalText.textContent = `${formatted} / €500.00`;
+        }
+
+        if (direction) {
+          animateAmount(direction);
+        }
+      }
+
+      incrementBtn.addEventListener('click', () => {
+        savedCents += STEP_CENTS;
+        save();
+        render('up');
+      });
+
+      decrementBtn.addEventListener('click', () => {
+        if (savedCents >= STEP_CENTS) {
+          savedCents -= STEP_CENTS;
+        } else {
+          savedCents = 0;
+        }
+        save();
+        render('down');
+      });
+
+      resetBtn.addEventListener('click', () => {
+        savedCents = 0;
+        save();
+        render('down');
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
